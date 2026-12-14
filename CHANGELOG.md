@@ -52,6 +52,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   `.tar.gz` com `.desktop` e `instalar.sh` (x64 e arm64).
 
 ### Alterado
+- O projeto saiu da pasta `sintonia-social/` do repositório Sintonia e ganhou
+  repositório próprio (LuizStSantos/Sintonia-Social), com o histórico.
 - O servidor sem janela virou o executável `sintonia-social-servidor`. O
   `cargo run` sem `--bin` agora abre o app com janela.
 

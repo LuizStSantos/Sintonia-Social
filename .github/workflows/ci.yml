@@ -9,9 +9,7 @@
 #              Windows (x64) .zip com "Sintonia Social.exe" e
 #              macOS universal (Apple Silicon + Intel) "Sintonia Social.app";
 # - soak:      soak de 3 min com MediaMTX + ffmpeg de verdade (Linux).
-#
-# Este arquivo vale quando o sintonia-social é a raiz do repositório. Dentro
-# do monorepo Sintonia, o equivalente é .github/workflows/sintonia-social.yml.
+
 name: CI
 
 on:
