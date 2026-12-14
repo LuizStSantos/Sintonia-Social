@@ -550,7 +550,11 @@ fn seletor_tema(ui: &mut egui::Ui, p: Paleta, escuro: bool) -> Option<bool> {
             egui::vec2(metade, rect.height()),
         )
         .shrink(3.0);
-        let r = ui.interact(parte, ui.make_persistent_id(("tema", i)), egui::Sense::click());
+        let r = ui.interact(
+            parte,
+            ui.make_persistent_id(("tema", i)),
+            egui::Sense::click(),
+        );
         let ativo = escuro == valor;
         if ativo {
             pintor.rect_filled(parte, CornerRadius::same(8), p.painel);
