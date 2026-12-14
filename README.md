@@ -134,6 +134,16 @@ Depois é só seguir a tela: **Ajustes** (credenciais do Google e da Meta),
 **Contas** (conectar), **Nova live** e **Entrar no ar**. Em **Dados para o
 encoder** estão o endereço e a chave para o software estilo vMix.
 
+## Publicar uma versão
+
+1. Ajuste `version` no `Cargo.toml` e troque `## [Não lançado]` por
+   `## [X.Y.Z] — data` no `CHANGELOG.md`. Se quiser, escreva o texto da página
+   em `docs/versoes/X.Y.Z.md`.
+2. No GitHub: **Actions** > **CI** > **Run workflow**, preencha a versão
+   (ex.: `0.1.0`) e confirme.
+3. Quando tudo passar, o job **Publicar versão** cria a tag `vX.Y.Z` e a página
+   em **Releases** com os executáveis de Windows, macOS e Linux.
+
 ## Rodar a partir do código
 
 É preciso ter o Rust (via [rustup](https://rustup.rs); a versão vem do

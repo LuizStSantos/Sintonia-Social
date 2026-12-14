@@ -4,6 +4,10 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+### Adicionado
+- Botão para publicar versão: **Actions > CI > Run workflow** com a versão
+  preenchida cria a tag e a Release com os executáveis (job "Publicar versão").
+
 ## [0.1.0] — 2026-12-14
 
 ### Adicionado

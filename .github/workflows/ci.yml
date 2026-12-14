@@ -16,7 +16,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  # "Run workflow" no Actions. Com a versão preenchida (ex.: 0.1.0), depois de
+  # tudo passar o job "Publicar versão" cria a tag vX.Y.Z e a Release com os
+  # executáveis. Em branco, é só um CI comum.
   workflow_dispatch:
+    inputs:
+      versao:
+        description: "Versão a publicar (ex.: 0.1.0). Deixe em branco para só rodar o CI."
+        required: false
+        default: ""
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -279,3 +287,32 @@ jobs:
           path: |
             soak-saida/relatorio.*
             ${{ runner.temp }}/mediamtx/mediamtx.log
+
+  publicar:
+    name: Publicar versão
+    if: github.event_name == 'workflow_dispatch' && inputs.versao != ''
+    needs: [pacotes-linux, pacote-windows, pacote-macos, soak]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSAO: ${{ inputs.versao }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Conferir versão (Cargo.toml e CHANGELOG)
+        run: |
+          [[ "$VERSAO" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::Versão inválida: $VERSAO"; exit 1; }
+          grep -qx "version = \"$VERSAO\"" Cargo.toml || { echo "::error::Cargo.toml não está na versão $VERSAO"; exit 1; }
+          grep -q "^## \[$VERSAO\]" CHANGELOG.md || { echo "::error::CHANGELOG sem a seção [$VERSAO]"; exit 1; }
+          if gh release view "v$VERSAO" >/dev/null 2>&1; then echo "::error::A versão v$VERSAO já existe"; exit 1; fi
+      - name: Baixar os executáveis desta execução
+        run: gh run download "$GITHUB_RUN_ID" --pattern 'sintonia-social-*' --dir pacotes && ls -R pacotes
+      - name: Criar a tag e a Release
+        run: |
+          notas="docs/versoes/$VERSAO.md"
+          if [ -f "$notas" ]; then arg=(--notes-file "$notas"); else arg=(--generate-notes); fi
+          gh release create "v$VERSAO" pacotes/*/* \
+            --target "$GITHUB_SHA" \
+            --title "Sintonia Social $VERSAO" \
+            "${arg[@]}"
