@@ -835,6 +835,44 @@ fn seletor_privacidade(ui: &mut egui::Ui, p: Paleta, privacidade: &mut String) {
     );
 }
 
+/// Quadro com um valor em fonte fixa e o botão "Copiar" à direita. `true` =
+/// copiou.
+fn quadro_copiar(ui: &mut egui::Ui, p: Paleta, mostrado: &str, copiar: &str) -> bool {
+    let mut copiou = false;
+    Frame::new()
+        .fill(p.painel2)
+        .stroke(Stroke::new(1.0, p.borda))
+        .corner_radius(CornerRadius::same(8))
+        .inner_margin(Margin::symmetric(10, 6))
+        .show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.button("Copiar").clicked() {
+                        ui.ctx().copy_text(copiar.to_string());
+                        copiou = true;
+                    }
+                    ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                        ui.add(
+                            egui::Label::new(RichText::new(mostrado).monospace().color(p.texto))
+                                .truncate(),
+                        );
+                    });
+                });
+            });
+        });
+    copiou
+}
+
+/// Texto de um passo com um botão que abre o site.
+fn passo_link(ui: &mut egui::Ui, texto: &str, botao: &str, url: &str) {
+    ui.label(texto);
+    if ui.button(botao).clicked() {
+        ui.ctx().open_url(egui::OpenUrl::new_tab(url));
+    }
+    ui.add_space(4.0);
+}
+
 fn botao_principal(ui: &mut egui::Ui, texto: &str, cor: Color32, altura: f32) -> egui::Response {
     ui.add(
         egui::Button::new(
@@ -1436,7 +1474,8 @@ impl SocialApp {
         explicacao(
             ui,
             p,
-            "Conecte uma vez: o login fica salvo e é renovado sozinho.",
+            "Clique em Conectar e faça o login no navegador que abrir. O login fica salvo \
+             e é renovado sozinho.",
         );
         ui.add_space(6.0);
         for c in &contas {
@@ -1450,7 +1489,7 @@ impl SocialApp {
         let p = self.p();
         let plat = c.platform;
         let (txt, cor) = if !c.configurado {
-            ("falta configurar (Ajustes)", p.texto_mais_fraco)
+            ("falta o cadastro do app (uma vez só)", p.texto_mais_fraco)
         } else if c.precisa_reconectar {
             ("precisa conectar de novo", p.ambar)
         } else if c.conectado {
@@ -1464,7 +1503,7 @@ impl SocialApp {
             ui.label(RichText::new(txt).color(cor));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if !c.configurado {
-                    if ui.button("Abrir Ajustes").clicked() {
+                    if ui.button("Fazer o cadastro").clicked() {
                         self.dialogo = Some(Dialogo::Ajustes);
                     }
                     return;
@@ -1606,71 +1645,101 @@ impl SocialApp {
         explicacao(
             ui,
             p,
-            "Configure uma vez no software de transmissão (estilo vMix). Ele busca sozinho \
-             o endereço e a chave de cada rede.",
+            "O encoder (vMix ou outro programa de transmissão) só precisa destes 2 dados, \
+             uma vez. Depois ele pega sozinho o servidor e a chave do YouTube, do Facebook \
+             e do Instagram de cada live.",
         );
-        ui.add_space(6.0);
-        egui::Grid::new("enc")
-            .num_columns(3)
-            .spacing([10.0, 8.0])
-            .show(ui, |ui| {
-                ui.label(RichText::new("Endereço").font(tema::forte(14.0)));
-                ui.label(RichText::new(&url).monospace());
-                if ui.small_button("Copiar").clicked() {
-                    ui.ctx().copy_text(url.clone());
-                    self.avisar("Endereço copiado.", true);
-                }
-                ui.end_row();
-                ui.label(RichText::new("Chave (X-API-Key)").font(tema::forte(14.0)));
-                let mostrada = if self.mostrar_chave_encoder {
-                    chave.clone()
-                } else {
-                    mascarar(&chave)
-                };
-                ui.label(RichText::new(mostrada).monospace());
-                ui.horizontal(|ui| {
-                    if ui.small_button("Copiar").clicked() {
-                        ui.ctx().copy_text(chave.clone());
-                        self.avisar("Chave copiada.", true);
-                    }
-                    let r = if self.mostrar_chave_encoder {
-                        "Esconder"
-                    } else {
-                        "Mostrar"
-                    };
-                    if ui.small_button(r).clicked() {
-                        self.mostrar_chave_encoder = !self.mostrar_chave_encoder;
-                    }
-                });
-                ui.end_row();
-            });
-        ui.add_space(10.0);
-        egui::CollapsingHeader::new("Copiar URL e chave de cada rede (manual)")
+        ui.add_space(8.0);
+        ui.label(RichText::new("1. Endereço").font(tema::forte(14.0)));
+        if quadro_copiar(ui, p, &url, &url) {
+            self.avisar("Endereço copiado.", true);
+        }
+        ui.add_space(8.0);
+        ui.label(RichText::new("2. Chave de acesso (cabeçalho X-API-Key)").font(tema::forte(14.0)));
+        let mostrada = if self.mostrar_chave_encoder {
+            chave.clone()
+        } else {
+            mascarar(&chave)
+        };
+        if quadro_copiar(ui, p, &mostrada, &chave) {
+            self.avisar("Chave copiada.", true);
+        }
+        let r = if self.mostrar_chave_encoder {
+            "Esconder a chave"
+        } else {
+            "Mostrar a chave"
+        };
+        if ui.small_button(r).clicked() {
+            self.mostrar_chave_encoder = !self.mostrar_chave_encoder;
+        }
+        ui.add_space(12.0);
+        egui::CollapsingHeader::new("O encoder não busca sozinho? Copie de cada rede")
             .id_salt("manual")
             .show(ui, |ui| {
-                explicacao(ui, p, "Só se o software não buscar sozinho.");
+                explicacao(
+                    ui,
+                    p,
+                    "Cole o servidor e a chave de cada rede no encoder, como uma saída RTMP comum.",
+                );
                 let (lives, _) = self.lives();
-                for l in lives.iter().filter(|l| l.status != LiveStatus::Ended) {
+                let abertas: Vec<_> = lives
+                    .iter()
+                    .filter(|l| l.status != LiveStatus::Ended)
+                    .collect();
+                if abertas.is_empty() {
+                    ui.label(
+                        RichText::new("Nenhuma live criada ainda (passo 2).")
+                            .color(p.texto_mais_fraco),
+                    );
+                }
+                for l in abertas {
+                    ui.add_space(6.0);
                     ui.label(RichText::new(&l.title).font(tema::forte(14.0)));
                     for t in &l.targets {
                         let (Some(u), Some(k)) = (&t.rtmp_url, &t.stream_key) else {
                             continue;
                         };
                         ui.horizontal(|ui| {
-                            ui.label(format!("{}:", t.platform.nome()));
-                            if ui.small_button("Copiar URL").clicked() {
+                            ui.add_sized(
+                                [80.0, 20.0],
+                                egui::Label::new(
+                                    RichText::new(t.platform.nome()).color(p.texto_fraco),
+                                ),
+                            );
+                            if ui.small_button("Copiar servidor").clicked() {
                                 ui.ctx().copy_text(u.clone());
-                                self.avisar("URL copiada.", true);
+                                self.avisar(
+                                    format!("{}: servidor copiado.", t.platform.nome()),
+                                    true,
+                                );
                             }
                             if ui.small_button("Copiar chave").clicked() {
                                 ui.ctx().copy_text(k.clone());
-                                self.avisar("Chave copiada.", true);
+                                self.avisar(format!("{}: chave copiada.", t.platform.nome()), true);
                             }
                         });
                     }
-                    ui.add_space(4.0);
                 }
             });
+    }
+
+    /// Campo do arquivo de configuração: rótulo em cima, campo largo embaixo.
+    fn campo_config(&mut self, ui: &mut egui::Ui, chave: &str, dica: &str) {
+        let Some(i) = CAMPOS_CONFIG.iter().position(|(k, _, _)| *k == chave) else {
+            return;
+        };
+        let (_, rotulo, secreto) = CAMPOS_CONFIG[i];
+        ui.label(RichText::new(rotulo).font(tema::forte(13.5)));
+        let r = ui.add(
+            egui::TextEdit::singleline(&mut self.config[i])
+                .password(secreto)
+                .hint_text(dica)
+                .desired_width(f32::INFINITY),
+        );
+        if r.changed() {
+            self.config_alterada = true;
+        }
+        ui.add_space(4.0);
     }
 
     fn conteudo_ajustes(&mut self, ui: &mut egui::Ui) {
@@ -1679,29 +1748,69 @@ impl SocialApp {
         explicacao(
             ui,
             p,
-            "Credenciais dos apps do Google e da Meta. Depois de salvar, feche e abra o app.",
+            "Cadastro do Sintonia Social no Google e na Meta. É feito uma vez só, por quem \
+             instala. Depois, cada pessoa só clica em Conectar no passo 1 e faz o login.",
         );
-        ui.add_space(6.0);
-        egui::Grid::new("config")
-            .num_columns(2)
-            .spacing([12.0, 8.0])
-            .show(ui, |ui| {
-                for (i, (_, rotulo, secreto)) in CAMPOS_CONFIG.iter().enumerate() {
-                    ui.label(*rotulo);
-                    let r = ui.add(
-                        egui::TextEdit::singleline(&mut self.config[i])
-                            .password(*secreto)
-                            .desired_width(300.0),
-                    );
-                    if r.changed() {
-                        self.config_alterada = true;
-                    }
-                    ui.end_row();
-                }
-            });
+        ui.add_space(8.0);
+
+        cartao(ui, p, |ui| {
+            ui.label(RichText::new("YouTube (Google)").font(tema::titulo(16.0)));
+            passo_link(
+                ui,
+                "1. Abra o Google Cloud, crie um projeto e ative a \"YouTube Data API v3\".",
+                "Abrir o Google Cloud",
+                "https://console.cloud.google.com/apis/library/youtube.googleapis.com",
+            );
+            ui.label(
+                "2. Em Credenciais, crie um \"ID do cliente OAuth\" do tipo \"Aplicativo da Web\" \
+                 e, em \"URIs de redirecionamento autorizados\", cole:",
+            );
+            let u = cfg.redirect_uri("youtube");
+            if quadro_copiar(ui, p, &u, &u) {
+                self.avisar("Endereço de retorno do Google copiado.", true);
+            }
+            ui.label("3. Copie o ID do cliente e a chave secreta para cá:");
+            self.campo_config(ui, "GOOGLE_CLIENT_ID", "...apps.googleusercontent.com");
+            self.campo_config(ui, "GOOGLE_CLIENT_SECRET", "GOCSPX-...");
+        });
+        ui.add_space(8.0);
+
+        cartao(ui, p, |ui| {
+            ui.label(RichText::new("Facebook (Meta)").font(tema::titulo(16.0)));
+            passo_link(
+                ui,
+                "1. Abra o Meta for Developers e crie um app do tipo \"Empresa\" com o \
+                 \"Login do Facebook\".",
+                "Abrir o Meta for Developers",
+                "https://developers.facebook.com/apps/",
+            );
+            ui.label("2. Em \"URIs de redirecionamento do OAuth válidos\", cole:");
+            let u = cfg.redirect_uri("facebook");
+            if quadro_copiar(ui, p, &u, &u) {
+                self.avisar("Endereço de retorno da Meta copiado.", true);
+            }
+            ui.label("3. Copie o ID do app e a chave secreta (Configurações > Básico):");
+            self.campo_config(ui, "META_APP_ID", "só números");
+            self.campo_config(ui, "META_APP_SECRET", "");
+            ui.label(
+                "4. ID da Página que vai transmitir (na Página: Sobre > Transparência da Página):",
+            );
+            self.campo_config(ui, "FACEBOOK_PAGE_ID", "só números");
+        });
+        ui.add_space(10.0);
+
         ui.horizontal(|ui| {
             if ui
-                .add_enabled(self.config_alterada, egui::Button::new("Salvar"))
+                .add_enabled(
+                    self.config_alterada,
+                    egui::Button::new(
+                        RichText::new("Salvar")
+                            .font(tema::forte(14.0))
+                            .color(Color32::WHITE),
+                    )
+                    .fill(p.vermelho)
+                    .min_size(egui::vec2(110.0, 32.0)),
+                )
                 .clicked()
             {
                 let pares: Vec<(&str, &str)> = CAMPOS_CONFIG
@@ -1717,27 +1826,26 @@ impl SocialApp {
             }
             if self.config_alterada {
                 ui.colored_label(p.ambar, "Não salvo");
+            } else {
+                ui.label(
+                    RichText::new("Depois de salvar, feche e abra o app.")
+                        .color(p.texto_mais_fraco),
+                );
             }
         });
         ui.add_space(8.0);
-        egui::CollapsingHeader::new(
-            "Endereços de retorno do login (cadastrar no Google e na Meta)",
-        )
-        .id_salt("redirects")
-        .show(ui, |ui| {
-            for plat in ["youtube", "facebook"] {
-                let u = cfg.redirect_uri(plat);
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(&u).monospace().size(12.5));
-                    if ui.small_button("Copiar").clicked() {
-                        ui.ctx().copy_text(u.clone());
-                    }
-                });
-            }
-        });
-        egui::CollapsingHeader::new("Arquivos e painel web")
-            .id_salt("arquivos")
+
+        egui::CollapsingHeader::new("Avançado")
+            .id_salt("avancado")
             .show(ui, |ui| {
+                self.campo_config(ui, "BIND_ADDR", "127.0.0.1:8787");
+                self.campo_config(ui, "PUBLIC_BASE_URL", "http://127.0.0.1:8787");
+                self.campo_config(
+                    ui,
+                    crate::desktop::navegador::VARIAVEL,
+                    "vazio = acha o Chrome/Edge",
+                );
+                ui.add_space(6.0);
                 for (rotulo, caminho) in [
                     (
                         "Configuração",
@@ -1746,23 +1854,9 @@ impl SocialApp {
                     ("Banco de dados", cfg.database_url.clone()),
                     ("Log", self.pastas.log().display().to_string()),
                 ] {
-                    ui.horizontal(|ui| {
-                        ui.label(format!("{rotulo}:"));
-                        ui.label(RichText::new(&caminho).monospace().size(12.0));
-                        if ui.small_button("Copiar").clicked() {
-                            ui.ctx().copy_text(caminho.clone());
-                        }
-                    });
+                    ui.label(RichText::new(rotulo).font(tema::forte(13.5)));
+                    quadro_copiar(ui, p, &caminho, &caminho);
                 }
-                ui.horizontal(|ui| {
-                    if ui.button("Abrir painel web").clicked() {
-                        ui.ctx()
-                            .open_url(egui::OpenUrl::new_tab(format!("{}/", self.base_local())));
-                    }
-                    if ui.small_button("Copiar senha do painel").clicked() {
-                        ui.ctx().copy_text(cfg.admin_token.clone());
-                    }
-                });
             });
     }
 }

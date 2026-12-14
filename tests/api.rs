@@ -36,6 +36,16 @@ async fn painel_e_servido() {
 }
 
 #[tokio::test]
+async fn app_com_janela_nao_serve_o_painel() {
+    let c = Ctx::com(SimConfig::default(), |cfg| cfg.painel_web = false).await;
+    let (s, _) = c.req(Method::GET, "/", None, None).await;
+    assert_eq!(s, StatusCode::NOT_FOUND);
+    // A API do encoder e a saúde continuam.
+    let (s, _) = c.req(Method::GET, "/health", None, None).await;
+    assert_eq!(s, StatusCode::OK);
+}
+
+#[tokio::test]
 async fn api_exige_token_do_painel() {
     let c = Ctx::novo().await;
     let (s, v) = c.req(Method::GET, "/api/lives", None, None).await;

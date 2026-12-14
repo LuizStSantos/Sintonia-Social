@@ -67,6 +67,8 @@ pub fn executar() -> anyhow::Result<()> {
         }
     };
     let mut cfg = cfg;
+    // No app com janela não há painel web: tudo é feito pela janela.
+    cfg.painel_web = false;
     if banco_proprio.is_none() {
         cfg.database_url = pastas.banco().display().to_string();
     }

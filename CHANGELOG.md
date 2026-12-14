@@ -54,6 +54,13 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ### Alterado
 - O projeto saiu da pasta `sintonia-social/` do repositório Sintonia e ganhou
   repositório próprio (LuizStSantos/Sintonia-Social), com o histórico.
+- App com janela: a tela "Dados para o encoder" foi refeita (2 dados
+  numerados, cada um com "Copiar"), e Ajustes virou um passo a passo do
+  cadastro no Google e na Meta, com links e o endereço de retorno para
+  copiar. O passo 1 diz "falta o cadastro do app" com o botão "Fazer o
+  cadastro".
+- O app com janela não serve mais o painel web (só a janela); o painel
+  continua no `sintonia-social-servidor`.
 - CI: o teste do macOS virou um job separado. Se o GitHub demorar a liberar
   um Mac, os pacotes de Linux e Windows saem do mesmo jeito.
 - O servidor sem janela virou o executável `sintonia-social-servidor`. O

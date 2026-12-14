@@ -26,6 +26,8 @@ pub struct Config {
     pub google_token_url: String,
     pub youtube_api_base: String,
     pub youtube_privacy: String,
+    /// Servir o painel web em `/`. O app com janela desliga (só a janela).
+    pub painel_web: bool,
     pub youtube_prefer_rtmps: bool,
     pub youtube_stream_title: String,
 
@@ -101,6 +103,7 @@ impl Config {
             google_token_url: "https://oauth2.googleapis.com/token".into(),
             youtube_api_base: "https://www.googleapis.com/youtube/v3".into(),
             youtube_privacy: "public".into(),
+            painel_web: true,
             youtube_prefer_rtmps: true,
             youtube_stream_title: "Sintonia Social — stream fixo".into(),
             meta_app_id: None,

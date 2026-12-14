@@ -9,7 +9,8 @@ executáveis:
   abre, sem instalar nada. Ele já sobe a API do encoder e os agentes; fechou a
   janela, tudo para.
 - **`sintonia-social-servidor`**: sem janela, para rodar num servidor. Traz o
-  painel web, o simulador e o soak.
+  painel web, o simulador e o soak. **O app com janela não tem painel web:**
+  tudo é feito pela janela.
 
 O fluxo é este: você digita o título e a descrição, o login do YouTube e do
 Facebook fica salvo, você libera a transmissão no horário ou por API, e o

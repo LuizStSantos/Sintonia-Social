@@ -66,16 +66,20 @@ pub fn router(state: AppState) -> Router {
             exigir_chave_encoder,
         ));
 
-    Router::new()
+    let painel = state.cfg.painel_web;
+    let app = Router::new()
         // Rotas fixas antes das genéricas (regra do ecossistema Sintonia).
         .nest("/api/encoder", encoder)
         .nest("/api", admin)
         .route("/health", get(sistema::health))
         .route("/oauth/youtube/callback", get(contas::callback_youtube))
-        .route("/oauth/facebook/callback", get(contas::callback_facebook))
-        .merge(painel::rotas())
-        .layer(TraceLayer::new_for_http())
-        .with_state(state)
+        .route("/oauth/facebook/callback", get(contas::callback_facebook));
+    let app = if painel {
+        app.merge(painel::rotas())
+    } else {
+        app
+    };
+    app.layer(TraceLayer::new_for_http()).with_state(state)
 }
 
 async fn exigir_admin(
