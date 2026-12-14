@@ -4,6 +4,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 ## [Não lançado]
 
+## [0.1.0] — 2026-12-14
+
 ### Adicionado
 - Primeira versão (0.1.0). É um projeto Rust (axum, tokio, reqwest/rustls,
   sqlx/SQLite) que roda em Windows, macOS e Linux.
