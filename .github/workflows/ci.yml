@@ -80,6 +80,39 @@ jobs:
             os: ubuntu-24.04
           - nome: Windows
             os: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_TOOLCHAIN }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.nome }}
+      - name: Bibliotecas da janela (egui)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ${{ env.LIBS_LINUX }}
+      - name: Build
+        run: cargo build --all-targets --all-features --locked
+      # --no-fail-fast: uma falha não esconde as dos outros binários de teste.
+      - name: Testes (unidade + integração + soak curto)
+        run: cargo test --all-features --locked --no-fail-fast
+      - name: Build e testes sem a janela (servidor puro)
+        run: cargo test --no-default-features --locked --no-fail-fast
+      - name: Painel (Node.js 24)
+        working-directory: web
+        run: npm test
+
+  # O macOS fica num job à parte: quando o GitHub demora a liberar um Mac,
+  # os pacotes de Linux e Windows não ficam esperando por ele.
+  testes-macos:
+    name: Testes (${{ matrix.nome }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        include:
           - nome: macOS
             os: macos-latest
     steps:
@@ -179,7 +212,7 @@ jobs:
 
   pacote-macos:
     name: Pacote macOS (universal)
-    needs: [qualidade, testes]
+    needs: [qualidade, testes-macos]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7

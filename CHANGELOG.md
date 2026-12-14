@@ -54,6 +54,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ### Alterado
 - O projeto saiu da pasta `sintonia-social/` do repositório Sintonia e ganhou
   repositório próprio (LuizStSantos/Sintonia-Social), com o histórico.
+- CI: o teste do macOS virou um job separado. Se o GitHub demorar a liberar
+  um Mac, os pacotes de Linux e Windows saem do mesmo jeito.
 - O servidor sem janela virou o executável `sintonia-social-servidor`. O
   `cargo run` sem `--bin` agora abre o app com janela.
 
