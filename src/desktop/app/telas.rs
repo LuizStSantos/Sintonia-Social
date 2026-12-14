@@ -112,23 +112,26 @@ impl SocialApp {
                     ui.add_space(6.0);
                 }
                 ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-                    let rotulo = if self.escuro {
-                        "Tema claro"
-                    } else {
-                        "Tema escuro"
-                    };
-                    if ui.small_button(rotulo).clicked() {
-                        self.escuro = !self.escuro;
-                        tema::aplicar(ui.ctx(), self.escuro);
-                        self.salvar_pref("APP_TEMA", if self.escuro { "escuro" } else { "claro" });
+                    // De baixo para cima: tema, ajustes, encoder, linha.
+                    if let Some(escuro) = seletor_tema(ui, p, self.escuro) {
+                        self.escuro = escuro;
+                        tema::aplicar(ui.ctx(), escuro);
+                        self.salvar_pref("APP_TEMA", if escuro { "escuro" } else { "claro" });
                     }
-                    ui.add_space(6.0);
-                    if ui.button("Ajustes").clicked() {
+                    ui.add_space(10.0);
+                    if item_menu(ui, p, Icone::Ajustes, "Ajustes").clicked() {
                         self.dialogo = Some(Dialogo::Ajustes);
                     }
-                    if ui.button("Dados para o encoder").clicked() {
+                    ui.add_space(2.0);
+                    if item_menu(ui, p, Icone::Encoder, "Dados para o encoder").clicked() {
                         self.dialogo = Some(Dialogo::Encoder);
                     }
+                    ui.add_space(8.0);
+                    let (r, _) = ui.allocate_exact_size(
+                        egui::vec2(ui.available_width(), 1.0),
+                        egui::Sense::hover(),
+                    );
+                    ui.painter().rect_filled(r, 0.0, p.borda);
                 });
             });
 
@@ -482,4 +485,100 @@ impl SocialApp {
 fn misturar(a: Color32, b: Color32, t: f32) -> Color32 {
     let m = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
     Color32::from_rgb(m(a.r(), b.r()), m(a.g(), b.g()), m(a.b(), b.b()))
+}
+
+#[derive(Clone, Copy)]
+enum Icone {
+    Encoder,
+    Ajustes,
+}
+
+/// Item do menu da barra lateral: largura cheia, ícone desenhado e fundo ao
+/// passar o mouse (mesmo estilo dos passos).
+fn item_menu(ui: &mut egui::Ui, p: Paleta, icone: Icone, texto: &str) -> egui::Response {
+    let altura = 38.0;
+    let (rect, r) = ui.allocate_exact_size(
+        egui::vec2(ui.available_width(), altura),
+        egui::Sense::click(),
+    );
+    let pintor = ui.painter();
+    if r.hovered() {
+        pintor.rect_filled(rect, CornerRadius::same(10), p.painel2);
+    }
+    let cor = if r.hovered() { p.texto } else { p.texto_fraco };
+    let c = egui::pos2(rect.left() + 24.0, rect.center().y);
+    let traco = Stroke::new(1.6, cor);
+    match icone {
+        // Tela com pé: o encoder.
+        Icone::Encoder => {
+            let tela =
+                egui::Rect::from_center_size(c - egui::vec2(0.0, 2.0), egui::vec2(18.0, 12.0));
+            pintor.rect_stroke(tela, CornerRadius::same(2), traco, egui::StrokeKind::Middle);
+            pintor.line_segment([c + egui::vec2(0.0, 4.0), c + egui::vec2(0.0, 7.0)], traco);
+            pintor.line_segment([c + egui::vec2(-5.0, 7.5), c + egui::vec2(5.0, 7.5)], traco);
+        }
+        // Três controles deslizantes: ajustes.
+        Icone::Ajustes => {
+            for (dy, x) in [(-5.0, 3.0), (0.0, -4.0), (5.0, 1.0)] {
+                let y = c.y + dy;
+                pintor.line_segment([egui::pos2(c.x - 8.0, y), egui::pos2(c.x + 8.0, y)], traco);
+                pintor.circle_filled(egui::pos2(c.x + x, y), 2.6, cor);
+            }
+        }
+    }
+    pintor.text(
+        egui::pos2(rect.left() + 46.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        texto,
+        egui::FontId::proportional(14.5),
+        if r.hovered() { p.texto } else { p.texto_fraco },
+    );
+    r.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
+/// Chave "Claro | Escuro". Devolve o tema escolhido quando muda.
+fn seletor_tema(ui: &mut egui::Ui, p: Paleta, escuro: bool) -> Option<bool> {
+    let largura = ui.available_width();
+    let (rect, _) = ui.allocate_exact_size(egui::vec2(largura, 34.0), egui::Sense::hover());
+    let pintor = ui.painter().clone();
+    pintor.rect_filled(rect, CornerRadius::same(10), p.painel2);
+    let metade = rect.width() / 2.0;
+    let mut escolha = None;
+    for (i, (nome, valor)) in [("Claro", false), ("Escuro", true)].into_iter().enumerate() {
+        let parte = egui::Rect::from_min_size(
+            rect.min + egui::vec2(metade * i as f32, 0.0),
+            egui::vec2(metade, rect.height()),
+        )
+        .shrink(3.0);
+        let r = ui.interact(parte, ui.make_persistent_id(("tema", i)), egui::Sense::click());
+        let ativo = escuro == valor;
+        if ativo {
+            pintor.rect_filled(parte, CornerRadius::same(8), p.painel);
+            pintor.rect_stroke(
+                parte,
+                CornerRadius::same(8),
+                Stroke::new(1.0, p.borda),
+                egui::StrokeKind::Inside,
+            );
+        }
+        pintor.text(
+            parte.center(),
+            egui::Align2::CENTER_CENTER,
+            nome,
+            if ativo {
+                tema::forte(13.5)
+            } else {
+                egui::FontId::proportional(13.5)
+            },
+            if ativo || r.hovered() {
+                p.texto
+            } else {
+                p.texto_fraco
+            },
+        );
+        if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() && !ativo {
+            escolha = Some(valor);
+        }
+    }
+    escolha
 }

@@ -59,6 +59,8 @@ Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   cadastro no Google e na Meta, com links e o endereço de retorno para
   copiar. O passo 1 diz "falta o cadastro do app" com o botão "Fazer o
   cadastro".
+- Barra lateral do app: "Dados para o encoder" e "Ajustes" viraram itens de
+  menu com ícone, e o tema virou uma chave "Claro | Escuro".
 - O app com janela não serve mais o painel web (só a janela); o painel
   continua no `sintonia-social-servidor`.
 - CI: o teste do macOS virou um job separado. Se o GitHub demorar a liberar
